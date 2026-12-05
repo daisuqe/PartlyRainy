@@ -30,14 +30,14 @@
   #bg { position:fixed; left:0; top:0; width:100%; height:100%; z-index:-1; }
   #wrap { position:absolute; left:50%; top:0; width:max-content; display:flex; gap:20px; padding:16px; align-items:flex-start; transform-origin:top center; }
   #fx { position:fixed; left:0; top:0; width:100%; height:100%; z-index:5; pointer-events:none; }   /* 画面に固定: はみ出して、画面が広がったりしないように */
-  #board { background:#0a0c11; border:2px solid #fff; display:block; }
+  #board { box-sizing:content-box; width:300px; height:600px; background:#0a0c11; border:2px solid #fff; display:block; }
   #side { width:240px; display:flex; flex-direction:column; gap:0; }
   .box { padding:1px 12px; }
   .box h2 { margin:0 0 1px; font-size:17px; font-weight:400; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.6); letter-spacing:.08em; }
   .val { font-weight:400; text-shadow:0 1px 4px rgba(0,0,0,.55); margin-bottom:8px; line-height:1.1; font-size:45px; font-variant-numeric:tabular-nums; }
   #pieces { font-weight:400; display:inline-block; line-height:1.2; font-size:calc(var(--pbase, 66px) * var(--k, 1)); }
   #pieceBox { height:96px; }
-  #next { display:block; margin:0 auto; }
+  #next { display:block; margin:0 auto; width:190px; height:100px; }   /* 見かけの大きさは固定(中の細かさは、表示の大きさに合わせて変わる) */
   /* 狭い画面: 右側の情報欄を細くする */
   #wrap.narrow { gap:8px; padding:8px; }
   .narrow #side { width:118px; }
@@ -50,17 +50,17 @@
 
   /* ---- タイトル画面 / HOW TO ---- */
   body.titleOn #wrap, body.titleOn #menuBtn, body.titleOn #pad { visibility:hidden; }
-  #title { position:fixed; inset:0; z-index:25; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:26px; padding:16px; }
+  #title { position:fixed; inset:0; z-index:25; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:calc(26px * var(--tu, 1)); padding:16px; }
   #titleImg { display:block; image-rendering:pixelated; image-rendering:crisp-edges; width:auto; height:auto; filter:drop-shadow(4px 4px 0 rgba(0,0,0,.35)); }   /* ぼかさず拡大(ドットのまま) */
   #titleImg, #titleText { margin-bottom:120px; }   /* タイトルとボタンの間隔 */
   #titleText { text-transform:none; font-size:clamp(56px,16vw,150px); letter-spacing:.06em; color:#fff; text-shadow:4px 4px 0 rgba(0,0,0,.35); text-align:center; line-height:1.05; }
   .tbtn { font:inherit; font-size:28px; letter-spacing:.1em; color:#fff; background:var(--bb, #0a0c11); border:2px solid #fff; border-radius:12px;
           padding:14px 44px; min-width:240px; cursor:pointer; }
-  .tbtn { width:min(280px,80vw); padding-left:0; padding-right:0; }   /* タイトルのボタンは同じ幅 */
+  .tbtn { width:min(280px,80vw); padding-left:0; padding-right:0; zoom:var(--tu, 1); }   /* PCで画面が高いときは、--tu 倍に大きくする */   /* タイトルのボタンは同じ幅 */
   .tbtn:hover { filter:brightness(1.25); }
   #chooser { display:flex; flex-direction:column; align-items:center; gap:26px; }
   #chooser[hidden] { display:none; }
-  #chooserText { font-size:26px; letter-spacing:.08em; color:#fff; text-shadow:0 2px 0 rgba(0,0,0,.4); }
+  #chooserText { zoom:var(--tu, 1); font-size:26px; letter-spacing:.08em; color:#fff; text-shadow:0 2px 0 rgba(0,0,0,.4); }
   #howto { position:fixed; inset:0; z-index:35; background:rgba(0,0,0,.5); display:flex; align-items:center; justify-content:center; padding:12px; }
   #howtoPanel { background:rgba(10,12,17,.88); border:1px solid #4a5570; border-radius:10px; color:#d6dae2; width:min(560px,100%); max-height:100%;
                 overflow:auto; padding:18px 22px; font:14px/1.65 system-ui,"Segoe UI","Hiragino Sans","Yu Gothic",sans-serif; text-transform:none; letter-spacing:0;
@@ -85,7 +85,7 @@
   body.gobar #pad { display:none !important; }
   /* ---- 著作権の表示(タイトル画面の一番下)と LICENSE の画面 ---- */
   /* ---- HOW TO の下の「新作リリース」のお知らせ ---- */
-  #newsLine { margin-top:-6px; text-align:center; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.55); text-transform:none; letter-spacing:0;
+  #newsLine { zoom:var(--tu, 1); margin-top:-6px; text-align:center; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.55); text-transform:none; letter-spacing:0;
               font:15px/1.5 system-ui,"Segoe UI","Hiragino Sans","Yu Gothic",sans-serif; }
   #newsLink { font-family:'Yodaka',system-ui,sans-serif; font-size:17px; letter-spacing:.08em; text-decoration:underline; text-decoration-color:rgba(255,255,255,.75); text-underline-offset:4px; }   /* ロゴと同じ、文字ごとの色 */
   #newsLink i { font-style:normal; text-shadow:1px 0 #20183a, -1px 0 #20183a, 0 1px #20183a, 0 -1px #20183a, 1px 1px #20183a, -1px -1px #20183a, 1px -1px #20183a, -1px 1px #20183a; }   /* ロゴと同じ、暗いふち */
@@ -468,6 +468,15 @@ daisuqe が保有します。著作権者の事前の書面による許可なく
   let giantPct = 5;              // 選んだ頻度(10 か 5)。ランキングはこの頻度ごとに別
   const board = document.getElementById('board'), ctx = board.getContext('2d');
   const nextCv = document.getElementById('next'), nctx = nextCv.getContext('2d');
+  // 盤面と Next は、見かけの大きさ(BW×BH / NW×NH)の座標で描く。大きく表示するときは、中の細かさ(cvR 倍)を上げて、ぼやけないようにする
+  const BW = 300, BH = 600, NW = 190, NH = 100;
+  let cvR = 1;
+  function setCanvasRes(r) {
+    if (r === cvR) return;
+    cvR = r;
+    board.width = BW * r; board.height = BH * r;
+    nextCv.width = NW * r; nextCv.height = NH * r;
+  }
 
   // 各駒の基準配置(固定の正方形の箱の中)。回転は箱の中での配置を切り替えるだけなので位置はずれない
   const SHAPES = {
@@ -689,7 +698,7 @@ daisuqe が保有します。著作権者の事前の書面による許可なく
     const mid = c.rows[Math.floor(n / 2)];
     ctx.textAlign = 'center'; ctx.font = '26px Yodaka, system-ui';
     ctx.fillStyle = `rgba(255,255,255,${Math.max(0, 1 - p)})`;
-    ctx.fillText('+' + 100 * 2 ** (n - 1), board.width / 2, mid * CELL - p * 50);
+    ctx.fillText('+' + 100 * 2 ** (n - 1), BW / 2, mid * CELL - p * 50);
     // 盤面を、はじめだけ少し揺らす(行が多いほど大きく)
     board.style.transform = !c.burst ? `translate(${((Math.random() - .5) * (2 + n * 1.5)).toFixed(1)}px, ${((Math.random() - .5) * (2 + n * 1.5)).toFixed(1)}px)` : '';
   }
@@ -936,15 +945,16 @@ daisuqe が保有します。著作権者の事前の書面による許可なく
 
   function draw(t) {
     drawBackground(t || 0);
-    ctx.clearRect(0, 0, board.width, board.height);
+    ctx.setTransform(cvR, 0, 0, cvR, 0, 0); nctx.setTransform(cvR, 0, 0, cvR, 0, 0);
+    ctx.clearRect(0, 0, BW, BH);
     // グリッド線: 晴れは背景より暗く、雨で背景が暗くなるにつれ背景より明るい線にする
     ctx.lineWidth = 1;
     for (const [col, al] of (bgBlack ? [['255,255,255', .1]] : [['0,0,0', .12 * (1 - rain)], ['255,255,255', .08 * rain]])) {
       if (al <= .005) continue;
       ctx.strokeStyle = `rgba(${col},${al})`;
       ctx.beginPath();
-      for (let x = 1; x < COLS; x++) { ctx.moveTo(x * CELL + .5, 0); ctx.lineTo(x * CELL + .5, board.height); }
-      for (let y = 1; y < ROWS; y++) { ctx.moveTo(0, y * CELL + .5); ctx.lineTo(board.width, y * CELL + .5); }
+      for (let x = 1; x < COLS; x++) { ctx.moveTo(x * CELL + .5, 0); ctx.lineTo(x * CELL + .5, BH); }
+      for (let y = 1; y < ROWS; y++) { ctx.moveTo(0, y * CELL + .5); ctx.lineTo(BW, y * CELL + .5); }
       ctx.stroke();
     }
     for (let r = 0; r < ROWS; r++)
@@ -968,24 +978,24 @@ daisuqe が保有します。著作権者の事前の書面による許可なく
     }
 
     // next
-    nctx.clearRect(0, 0, nextCv.width, nextCv.height);
+    nctx.clearRect(0, 0, NW, NH);
     const ns = 22;
     const base = ROT[next.name][0].filter(row => row.some(Boolean));          // 空の段・列を除いて中央に置く
     const cols = base[0].map((_, i) => i).filter(i => base.some(row => row[i]));
     const m = scale(base.map(row => cols.map(i => row[i])), next.s);
-    const ox = (nextCv.width - m[0].length * ns) / 2, oy = (nextCv.height - m.length * ns) / 2;
+    const ox = (NW - m[0].length * ns) / 2, oy = (NH - m.length * ns) / 2;
     drawPiece(nctx, m, next.s, ox, oy, ns, next.color, true);
     pieceLines(nctx, m, next.s, ox, oy, ns, next.color);
     outlinePiece(nctx, m, next.s, ox, oy, ns);
 
     if (over || (paused && !menuOpen)) {
-      ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, board.width, board.height);
+      ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, BW, BH);
       ctx.textAlign = 'center';
       ctx.fillStyle = over ? '#ff3b30' : '#fff';
-      ctx.font = (over ? '36px' : '32px') + ' Yodaka, system-ui'; ctx.fillText(over ? 'GAME OVER' : 'PAUSE', board.width / 2, board.height / 2 - 6);
+      ctx.font = (over ? '36px' : '32px') + ' Yodaka, system-ui'; ctx.fillText(over ? 'GAME OVER' : 'PAUSE', BW / 2, BH / 2 - 6);
       ctx.fillStyle = '#fff';
       ctx.font = '14px Yodaka, system-ui';
-      if (!over) ctx.fillText('ESC / P TO RESUME', board.width / 2, board.height / 2 + 22);
+      if (!over) ctx.fillText('ESC / P TO RESUME', BW / 2, BH / 2 + 22);
     }
   }
 
@@ -1323,7 +1333,11 @@ daisuqe が保有します。著作権者の事前の書面による許可なく
     const w = wrapEl.offsetWidth, h = wrapEl.offsetHeight;
     const topR = land ? 36 : touchMode ? 44 : 84, padH = (buttons && !land) ? padEl.offsetHeight : 0;
     const availH = VH - padH - topR, availW = VW - (land ? 2 * 214 : 0);
-    viewScale = Math.max(.1, Math.min(1.1, availW / w, availH / h));   // 画面に余裕があれば全体を1.1倍で表示
+    let fit = Math.min(availW / w, availH / h);   // 画面にちょうど収まる倍率
+    if (fit > 1.1) fit = touchMode ? 1.1 : 1.1 + (fit - 1.1) * .5;   // 余裕があるとき: スマホは1.1倍まで。PCは、1.1倍と「画面いっぱい」の真ん中まで大きくする
+    viewScale = Math.max(.1, fit);
+    setCanvasRes(Math.min(4, Math.max(1, Math.ceil(viewScale * (window.devicePixelRatio || 1) - .01))));
+    document.documentElement.style.setProperty('--tu', touchMode ? 1 : 1 + Math.min(.75, Math.max(0, (VH / 720 - 1) * .5)));   // タイトル画面の文字・ボタンの倍率(PCで画面が高いとき。画面の高さが720pxを超えた分の半分だけ大きくする。最大1.75倍)
     wrapEl.style.top = Math.max(topR, topR + (availH - h * viewScale) / 2) + 'px';
     wrapEl.style.transform = `translateX(-50%) scale(${viewScale})`;
     placeGoBar();
@@ -1910,7 +1924,7 @@ daisuqe が保有します。著作権者の事前の書面による許可なく
   const goBar = $('gobar'), goInput = $('nameIn'), goMsg = $('goMsg'), goSubmit = $('goSubmit'), goExit = $('goExit'), goRetry = $('goRetry');
   let goData = null, memName = '';   // memName: localStorage が使えない環境でも、このページを開いている間は名前を覚えておく
   function placeGoBar() {   // 盤面の「GAME OVER」の文字(盤面の縦中央)のすぐ下に置く
-    const b = board, x = b.offsetLeft + b.clientLeft + (b.width - 260) / 2, y = b.offsetTop + b.clientTop + b.height / 2 + 14;
+    const b = board, x = b.offsetLeft + b.clientLeft + (BW - 260) / 2, y = b.offsetTop + b.clientTop + BH / 2 + 14;
     goBar.style.left = x + 'px'; goBar.style.top = y + 'px';
   }
   function hideGoBar() {
