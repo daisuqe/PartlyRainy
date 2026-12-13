@@ -1,0 +1,14 @@
+{
+  "name": "Partly Rainy",
+  "short_name": "Partly Rainy",
+  "description": "A falling-block puzzle game that runs in the browser.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#10131a",
+  "theme_color": "#2a8cff",
+  "icons": [
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

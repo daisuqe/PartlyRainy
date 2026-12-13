@@ -10,9 +10,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2a8cff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Partly Rainy">
 <title>Partly Rainy</title>
 <meta name="author" content="daisuqe">
 <meta name="copyright" content="Copyright (c) 2026 daisuqe. All rights reserved.">
@@ -1878,8 +1881,10 @@ daisuqe が保有します。著作権者の事前の書面による許可なく
   async function fetchTop(mode, force = false) {   // 上位100人(同じ人は1件)。ランキングは頻度(mode = 10 か 5)ごとに別
     const c = rkGet(mode);
     if (!force && c.list && c.lt && Date.now() - c.lt < RK_LIST_MS) return c.list;
-    const r = await fetch(API + '/scores?mode=' + mode, { cache: 'no-store' });
-    if (!r.ok) throw new Error('http ' + r.status);
+    let r;
+    try { r = await fetch(API + '/scores?mode=' + mode, { cache: 'no-store' }); }
+    catch (e) { if (c.list) return c.list; throw e; }   // オフラインなどで、つながらないとき: 前に読み込んだ順位表があれば、それを出す
+    if (!r.ok) { if (c.list) return c.list; throw new Error('http ' + r.status); }
     const d = await r.json(), list = d.scores || [];
     rkSet(mode, { list, lt: Date.now(), cutoff: d.cutoff || 0, ct: Date.now() });
     return list;
@@ -1991,6 +1996,15 @@ daisuqe が保有します。著作権者の事前の書面による許可なく
   applyMode();
   navReset();   // 起動直後のタイトル画面: START を選択
   requestAnimationFrame(loop);
+
+  // ---- オフラインでも遊べるように、ゲームを端末に保存する(Service Worker) ----
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(reg => {
+      const ext = bgmExt();   // この端末が使う形式の音楽だけを、保存してもらう
+      const urls = [...Object.values(BGM_FILES), GO_FILE].map(f => f + ext);
+      if (reg.active) reg.active.postMessage({ type: 'cache', urls });
+    }).catch(() => {});
+  }
 })();
 </script>
 </body>
