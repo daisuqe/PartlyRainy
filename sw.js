@@ -1,7 +1,7 @@
 // Partly Rainy: オフラインでも遊べるようにする Service Worker
 //  ・ゲーム本体(HTML・画像・フォント)は、最初に開いたときに保存する
 //  ・音楽は、ページから「このファイルを保存して」と頼まれたものだけ保存する(端末が使う形式だけ。容量を節約)
-//  ・HTML は「ネットを先に試して、だめなら保存した版」(更新が、すぐ届く)。それ以外は「保存した版をすぐ出して、裏で更新」
+//  ・読み込みは「ネット優先」: つながっていれば、毎回、最新版を取って保存し直す。オフラインのときだけ、保存した版を出す(更新が、これまでどおり届く)
 //  ・ほかのサイト(ランキングのサーバーなど)の通信には、さわらない
 const VER = 'pr-v1';
 const SHELL = ['./', 'index.html', 'title.png', 'yodaka.woff', 'manifest.webmanifest',
@@ -27,27 +27,23 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || req.headers.has('range')) return;       // 音声の Range 要求などは、そのままネットへ
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;                      // ほかのサイトは、さわらない
+  if (url.origin !== self.location.origin) return;                      // ほかのサイト(ランキングのサーバーなど)は、さわらない
 
-  if (req.mode === 'navigate') {                                        // ページ本体: ネット優先、だめなら保存した版
-    e.respondWith((async () => {
-      const cache = await caches.open(VER);
-      try {
-        const res = await withTimeout(fetch(req), 4000);
-        if (res && res.ok) cache.put('index.html', res.clone());
-        return res;
-      } catch (err) {
-        return (await cache.match('index.html', { ignoreSearch: true })) || (await cache.match('./', { ignoreSearch: true })) || Response.error();
-      }
-    })());
-    return;
-  }
-
-  e.respondWith((async () => {                                          // 画像・フォント・音楽など: 保存した版をすぐ出して、裏で更新
+  // ネット優先: つながっていれば、毎回、最新版を取りに行って、保存し直す。つながらないとき(オフライン)だけ、保存した版を返す
+  e.respondWith((async () => {
     const cache = await caches.open(VER);
-    const hit = await cache.match(req, { ignoreSearch: true });
-    const update = fetch(req).then(res => { if (res && res.ok) cache.put(req, res.clone()); return res; }).catch(() => null);
-    if (hit) { e.waitUntil(update); return hit; }
-    return (await update) || Response.error();
+    const key = req.mode === 'navigate' ? 'index.html' : req;           // ページは、?lang=ja などの付いたURLでも、同じ版を探す
+    const saved = () => cache.match(key, { ignoreSearch: true });
+    try {
+      const net = fetch(req);
+      net.catch(() => {});   // 時間切れで保存した版を返したあとに、ネットが失敗しても、エラーを出さない
+      const cached = await saved();
+      // 保存した版があるときだけ、ネットが遅い(4秒)なら、保存した版を先に出す。保存した版がなければ、ネットを待つ
+      const res = cached ? await withTimeout(net, 4000) : await net;
+      if (res && res.ok) cache.put(key, res.clone());
+      return res;
+    } catch (err) {
+      return (await saved()) || (req.mode === 'navigate' ? await cache.match('./', { ignoreSearch: true }) : undefined) || Response.error();
+    }
   })());
 });
