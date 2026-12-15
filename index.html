@@ -1621,13 +1621,13 @@ daisuqe が保有します。著作権者の事前の書面による許可なく
   const padsLabel = list => list.length ? list.map(i => PAD_NAMES[i] || 'BTN ' + i).join(',') : '-';
 
   const CFG = {
-    en: { sound: 'SETTING', bg: 'BACKGROUND', bgDef: 'DEFAULT', bgBlack: 'BLACK', music: 'MUSIC', sfx: 'SOUND EFFECTS', on: 'ON', off: 'OFF', kb: 'KEYBOARD', pad: 'CONTROLLER', def: 'DEFAULT',
+    en: { sound: 'SETTING', offline: 'OFFLINE PLAY', bg: 'BACKGROUND', bgDef: 'DEFAULT', bgBlack: 'BLACK', music: 'MUSIC', sfx: 'SOUND EFFECTS', on: 'ON', off: 'OFF', kb: 'KEYBOARD', pad: 'CONTROLLER', def: 'DEFAULT',
           press: 'PRESS A KEY...', pressPad: 'PRESS A BUTTON...',
           kbNote: 'CLICK A KEY, THEN PRESS THE NEW KEY. BACKSPACE = CLEAR. ESC = CANCEL. ESC, P = PAUSE AND M = MENU CANNOT BE CHANGED.',
           padNote: 'D-PAD / LEFT STICK ALWAYS MOVE AND DROP. IN MENUS: D-PAD / STICK = SELECT, A = OK, B = BACK.',
           reserved: 'THAT KEY IS RESERVED. PLEASE CHOOSE ANOTHER.',
           actions: { left: 'MOVE LEFT', right: 'MOVE RIGHT', rotL: 'ROTATE LEFT', rotR: 'ROTATE RIGHT', soft: 'DROP', hard: 'HARD DROP', swap: 'SWAP WITH NEXT', pause: 'PAUSE', menu: 'MENU' } },
-    ja: { sound: '設定', bg: '背景色', bgDef: 'DEFAULT', bgBlack: 'BLACK', music: '音楽', sfx: '効果音', on: 'ON', off: 'OFF', kb: 'キーボード', pad: 'コントローラー', def: '初期設定に戻す',
+    ja: { sound: '設定', offline: 'オフラインでも遊べる', bg: '背景色', bgDef: 'DEFAULT', bgBlack: 'BLACK', music: '音楽', sfx: '効果音', on: 'ON', off: 'OFF', kb: 'キーボード', pad: 'コントローラー', def: '初期設定に戻す',
           press: 'キーを押してください...', pressPad: 'ボタンを押してください...',
           kbNote: '変えたいキーを押してから、新しいキーを押します。Backspace で空にします。Esc で取り消します。Esc・P(一時停止)と M(メニュー)は変えられません。',
           padNote: '十字キーと左スティックの左右・下は、いつも移動・ドロップです。メニューでは、十字キー / スティックで選び、A で決定、B で戻ります。',
@@ -1645,7 +1645,8 @@ daisuqe が保有します。著作権者の事前の書面による許可なく
     };
     const seg = (name, on, label) => `<div class="crow"><b>${label}</b><span class="seg" data-row><button type="button" data-${name}="on" class="${on ? 'on' : ''}">${T.on}</button><button type="button" data-${name}="off" class="${on ? '' : 'on'}">${T.off}</button></span></div>`;
     const bgSeg = `<div class="crow"><b>${T.bg}</b><span class="seg" data-row><button type="button" data-bg="default" class="${bgBlack ? '' : 'on'}">${T.bgDef}</button><button type="button" data-bg="black" class="${bgBlack ? 'on' : ''}">${T.bgBlack}</button></span></div>`;
-    let h = `<h3>${T.sound}</h3>` + seg('music', bgm.on, T.music) + seg('sfx', sfxState.on, T.sfx) + bgSeg;
+    const offSeg = swOk ? seg('offline', offlineOn, T.offline) : '';   // Service Worker が使える(http / https の)ときだけ出す
+    let h = `<h3>${T.sound}</h3>` + seg('music', bgm.on, T.music) + seg('sfx', sfxState.on, T.sfx) + bgSeg + offSeg;
     h += `<h3>${T.kb}</h3>`;
     for (const a of ACTION_LIST) h += `<div class="crow"><b>${A[a]}</b><span class="slots" data-row>${slot('key', a, 0, keysLabel(keyBind[a][0]))}${slot('key', a, 1, keysLabel(keyBind[a][1]))}</span></div>`;
     h += `<div class="cdef" data-row><button type="button" data-def="key">${T.def}</button></div><div class="note${cfgMsg ? ' warn' : ''}">${cfgMsg || T.kbNote}</div>`;
@@ -1668,6 +1669,8 @@ daisuqe が保有します。著作権者の事前の書面による許可なく
     if (m) { bgmSetOn(m.dataset.music === 'on'); renderConfig(); navApply(); return; }
     const sx = e.target.closest('[data-sfx]');
     if (sx) { sfxSetOn(sx.dataset.sfx === 'on'); renderConfig(); navApply(); return; }
+    const ofl = e.target.closest('[data-offline]');
+    if (ofl) { offlineOn = ofl.dataset.offline === 'on'; store.set('pr_offline', offlineOn ? 'on' : 'off'); applyOffline(); renderConfig(); navApply(); return; }
     const bgb = e.target.closest('[data-bg]');
     if (bgb) { bgBlack = bgb.dataset.bg === 'black'; store.set('pr_bg', bgBlack ? 'black' : 'default'); renderConfig(); navApply(); return; }
     const d = e.target.closest('[data-def]');
@@ -1998,14 +2001,27 @@ daisuqe が保有します。著作権者の事前の書面による許可なく
   navReset();   // 起動直後のタイトル画面: START を選択
   requestAnimationFrame(loop);
 
-  // ---- オフラインでも遊べるように、ゲームを端末に保存する(Service Worker) ----
-  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-    navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(reg => {
-      const ext = bgmExt();   // この端末が使う形式の音楽だけを、保存してもらう
-      const urls = [...Object.values(BGM_FILES), GO_FILE].map(f => f + ext);
-      if (reg.active) reg.active.postMessage({ type: 'cache', urls });
-    }).catch(() => {});
+  // ---- オフラインでも遊べる(Service Worker)のオン/オフ。CONFIG の設定で、初期はオフ ----
+  //   オン: ゲームを端末に保存する。オフ: 保存を消して、Service Worker を外す(前に入れていた場合も、ここで外れる)
+  const swOk = 'serviceWorker' in navigator && /^https?:$/.test(location.protocol);
+  let offlineOn = store.get('pr_offline', 'off') === 'on';
+  async function applyOffline() {
+    if (!swOk) return;
+    try {
+      if (offlineOn) {
+        await navigator.serviceWorker.register('sw.js');
+        const reg = await navigator.serviceWorker.ready;
+        const ext = bgmExt();   // この端末が使う形式の音楽だけを、保存してもらう
+        const urls = [...Object.values(BGM_FILES), GO_FILE].map(f => f + ext);
+        if (reg.active) reg.active.postMessage({ type: 'cache', urls });
+      } else {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map(r => r.unregister()));
+        if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.filter(k => k.startsWith('pr-')).map(k => caches.delete(k))); }
+      }
+    } catch (e) {}
   }
+  applyOffline();
 })();
 </script>
 </body>
