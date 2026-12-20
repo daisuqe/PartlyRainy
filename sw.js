@@ -5,7 +5,7 @@
 //  ・ほかのサイト(ランキングのサーバーなど)の通信には、さわらない
 const VER = 'pr-v1';
 const SHELL = ['./', 'index.html', 'title.png', 'yodaka.woff', 'manifest.webmanifest',
-  'favicon-16.png', 'apple-touch-icon.png'];
+  'favicon-16.png', 'apple-touch-icon.png', 'maison.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VER).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));

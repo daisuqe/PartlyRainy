@@ -88,13 +88,13 @@
   #goMsg:empty { display:none; }
   body.gobar #pad { display:none !important; }
   /* ---- 著作権の表示(タイトル画面の一番下)と LICENSE の画面 ---- */
-  /* ---- HOW TO の下の「新作リリース」のお知らせ ---- */
-  #newsLine { zoom:var(--tu, 1); margin-top:-6px; text-align:center; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.55); text-transform:none; letter-spacing:0;
-              font:15px/1.5 system-ui,"Segoe UI","Hiragino Sans","Yu Gothic",sans-serif; }
-  #newsLink { font-family:'Yodaka',system-ui,sans-serif; font-size:17px; letter-spacing:.08em; text-decoration:underline; text-decoration-color:rgba(255,255,255,.75); text-underline-offset:4px; }   /* ロゴと同じ、文字ごとの色 */
-  #newsLink i { font-style:normal; text-shadow:1px 0 #20183a, -1px 0 #20183a, 0 1px #20183a, 0 -1px #20183a, 1px 1px #20183a, -1px -1px #20183a, 1px -1px #20183a, -1px 1px #20183a; }   /* ロゴと同じ、暗いふち */
-  #newsLink:hover { filter:brightness(1.2); }
-  #newsLink:focus-visible { outline:2px solid #fff; outline-offset:3px; border-radius:3px; }
+  /* ---- HOW TO の下の「新作」の画像リンク ---- */
+  #newsLine { zoom:var(--tu, 1); margin-top:-4px; display:flex; align-items:center; justify-content:center; gap:8px; color:#fff; text-shadow:0 1px 3px rgba(0,0,0,.55); text-transform:none; letter-spacing:0;
+              font:15px/1.4 system-ui,"Segoe UI","Hiragino Sans","Yu Gothic",sans-serif; }
+  #newsLink { display:inline-block; border-radius:8px; }
+  #newsLink img { display:block; width:64px; height:64px; border-radius:8px; box-shadow:0 2px 6px rgba(0,0,0,.35); }
+  #newsLink:hover { filter:brightness(1.12); }
+  #newsLink:focus-visible { outline:2px solid #fff; outline-offset:3px; }
   #licenseBtn { position:absolute; left:50%; bottom:max(8px, env(safe-area-inset-bottom)); transform:translateX(-50%); max-width:calc(100vw - 16px);
                 font:inherit; font-family:system-ui,"Segoe UI",sans-serif; font-size:clamp(9px, 2.9vw, 12px); line-height:1.3; text-transform:none; letter-spacing:0;
                 text-align:center; color:rgba(255,255,255,.6); text-shadow:0 1px 2px rgba(0,0,0,.45); background:none; border:none; padding:4px 6px; cursor:pointer;
@@ -107,8 +107,8 @@
     #titleImg, #titleText { margin-bottom:10px; }
     #titleText { font-size:clamp(28px, 9vh, 52px); line-height:1; }
     .tbtn { font-size:18px; padding:8px 0; }
-    #newsLine { margin-top:-2px; font-size:13px; }
-    #newsLink { font-size:14px; }
+    #newsLine { margin-top:-8px; font-size:13px; gap:6px; }
+    #newsLink img { width:36px; height:36px; }
     #chooser { gap:10px; }
     #chooserText { font-size:18px; }
   }
@@ -290,7 +290,7 @@
   <button class="tbtn" id="rankBtn" type="button" hidden>RANKING</button>
   <button class="tbtn" id="configBtn" type="button" hidden>CONFIG</button>
   <button class="tbtn" id="howtoBtn" type="button">HOW TO</button>
-  <div id="newsLine"><span id="newsText"></span> <a id="newsLink" href="https://x.com/daiii/status/2121594561751654657" target="_blank" rel="noopener noreferrer" aria-label="EGG QUEST"><i style="color:#4cc444">E</i><i style="color:#4464e4">G</i><i style="color:#3cd4ec">G</i> <i style="color:#f4942c">Q</i><i style="color:#e44c4c">U</i><i style="color:#ecd43c">E</i><i style="color:#ac4cd4">S</i><i style="color:#4cc444">T</i></a></div>
+  <div id="newsLine"><span id="newsText"></span><a id="newsLink" href="https://daisuqe.github.io/MaisonDeTetra/" target="_blank" rel="noopener noreferrer"><img src="maison.png" width="64" height="64" alt="Maison de Tetra" draggable="false"></a></div>
   <button id="licenseBtn" type="button">&copy; 2026 daisuqe. All rights reserved.</button>
   <div id="chooser" hidden>
     <div id="chooserText">GIANT PIECES</div>
